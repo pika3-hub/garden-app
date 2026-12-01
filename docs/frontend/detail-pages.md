@@ -61,7 +61,7 @@
 - 画像ありの場合のみ `lightbox-target` クラスを付与（既存 `lightbox.js` が動作）
 - 表示はサムネイル（`| thumb_path`）にし、元画像は `data-full` で渡す。`lightbox.js` は `data-full` があればそれを拡大表示する。スマホ写真の元画像は 1 枚 5〜10MB あり、表示だけならサムネイル（80〜200KB）で足りる（縦長の写真はスマホで少し甘くなるのを承知で採用）。サムネイルの無い GIF は `onerror` で元画像に戻す
 - 画像なし時（`card-no-image`）はテキストパネルのみ表示（フォールバック画像なし）。日記・料理は `card-no-image` を使わず、上表のフォールバック画像を表示する
-- 植え付け詳細の画像取得は Jinja2 の `namespace` パターン（`{% set ns = namespace(hero_image=None) %}`）でループ内から変数を書き出す
+- 植え付け詳細の画像取得は Jinja2 の `namespace` パターン（`{% set ns = namespace(hero_image=None, hero_date=None) %}`）でループ内から変数を書き出す
 
 ## 詳細画面の操作ボタン配置
 
@@ -269,6 +269,8 @@ CSS: `display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;`（モ�
 | 日記詳細 | `DiaryEntry.get_adjacent(diary_id)` | `entry_date DESC` | 日付 タイトル |
 | タスク詳細 | `Task.get_adjacent(task_id)` | ステータス順→期限日（Python側でインデックス検索） | タイトル |
 | 料理詳細 | `Cooking.get_adjacent(cooking_id)` | `cooked_date DESC` | 調理日 料理名 |
+| アドバイス詳細 | `Advice.get_adjacent(advice_id)` | `advised_on DESC, id DESC`（Python側でインデックス検索） | タイトル |
+| 会話の詳細 | `Conversation.get_adjacent(conversation_id)` | 最後のやり取り（無ければ開始日時）DESC、`id` DESC | 日時 題名 |
 
 ---
 

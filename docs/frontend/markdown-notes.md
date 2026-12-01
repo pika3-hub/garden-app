@@ -27,5 +27,6 @@
 | 詳細画面の基本情報カード | 作物・品種・場所・植え付け・栽培記録・収穫・日記（`content`）・タスク（`description`）・料理の各 `detail.html` / `plantings/record_detail.html` |
 | 補足情報のテキスト | `_supplements_section.html` |
 | サイドバーの情報カード | `_crop_info_card.html` / `_variety_info_card.html` / `_location_info_card.html` |
+| Hermes のアドバイス・会話 | `advices/detail.html`（質問・答え）/ `_hermes_advice_section.html`（質問・答え）/ `conversations/detail.html`（Hermes の発言だけ） |
 
 **対象外**: 1行に切り詰めるプレビュー（栽培記録カード、スライドショーのキャプションなど）や写真プールのメモはプレーンテキストのまま。Markdown 記号が見えても行が崩れないことを優先している。新たにメモを表示する画面を作るときは、全文表示なら `|markdown` + `.markdown-body`、切り詰め表示ならプレーンテキストにする。
