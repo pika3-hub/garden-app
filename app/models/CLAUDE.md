@@ -254,7 +254,7 @@
 | created_at | TIMESTAMP | 使用日時 |
 
 #### conversations
-Hermes との会話（`app/models/conversation.py`、マイグレーション 023）。同期スクリプトが `POST /api/v1/conversations` で送る。アプリからは削除しない。
+Hermes との会話（`app/models/conversation.py`、マイグレーション 023）。同期スクリプトが `POST /api/v1/conversations` で送る。アプリから消すのはチャット画面の削除（`HermesChat.delete`、`deleted_conversations` の行を参照）だけ。
 | カラム | 型 | 説明 |
 |--------|-----|------|
 | id | INTEGER | 主キー |
@@ -368,7 +368,7 @@ FROM crops c;
 
 ### `_CV_JOIN` 定数（4箇所のコピー）
 
-植え付け（`plantings` エイリアス `lc`）や収穫（`h`）を VIEW と結合するときは `_CV_JOIN` を使う。`app/models/planting.py`, `harvest.py`, `calendar.py`, `planting_record.py` の4ファイルにそれぞれ同一内容がコピーされて定義されている（共有インポートではない）。修正時は4箇所すべての同期が必要。定数を使わず同じ JOIN 条件を直接書いている箇所も `app/models/diary.py`, `task.py`, `cooking.py`, `app/__init__.py` にあるため、あわせて確認する。外部API `app/api/` は `app.models.planting._CV_JOIN` を import して使う。5箇所目のコピーは作らない。
+植え付け（`plantings` エイリアス `lc`）や収穫（`h`）を VIEW と結合するときは `_CV_JOIN` を使う。`app/models/planting.py`, `harvest.py`, `calendar.py`, `planting_record.py` の4ファイルにそれぞれ同一内容がコピーされて定義されている（共有インポートではない）。修正時は4箇所すべての同期が必要。定数を使わず同じ JOIN 条件を直接書いている箇所も `app/models/diary.py`, `task.py`, `cooking.py`, `app/__init__.py` にあるため、あわせて確認する。外部API `app/api/` と `app/models/advice.py`・`photo_pool.py` は `app.models.planting._CV_JOIN` を import して使う。5箇所目のコピーは作らない。
 
 ```python
 _CV_JOIN = (
@@ -399,7 +399,7 @@ f'SELECT ... FROM plantings lc {_CV_JOIN} WHERE cv.effective_crop_id = ?'
 | 箇所 | 実装 |
 |------|------|
 | VIEW経由（植え付け・収穫・カレンダー等） | `crop_variety_view` の `COALESCE` で自動継承 |
-| 品種画面（一覧・詳細） | `Variety.apply_inheritance(variety)` が `effective_icon_path` / `effective_image_color` / `effective_image_path` を付与（`variety_routes.py` のほか、植え付け・収穫・日記・タスク・料理の各ルートからも呼び出し） |
+| 品種画面（一覧・詳細） | `Variety.apply_inheritance(variety)` が `effective_icon_path` / `effective_image_color` / `effective_image_path` を付与（`variety_routes.py` のほか、植え付け・収穫・日記・タスク・料理・アドバイス・写真の振り分けの各ルートと API の `app/api/varieties.py` からも呼び出し） |
 | テンプレート側 | `effective_*` または VIEW 由来のカラムをそのまま表示 |
 
 ## SQLite Row の重複カラム名に関する注意（重要）

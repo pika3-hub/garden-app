@@ -21,7 +21,7 @@ Get-NetConnectionProfile
 
 `NetworkCategory` が `Private` であること（`Public` だと下のルールが効かない）。違う場合は Windows の設定 → ネットワーク → プロパティで「プライベート」に変える。
 
-このPC（<メインPCのIP>）とエージェント PC（<サーバーのIP>）の IP はルーターの DHCP で「手動割当」にして固定してある。IP が変わると下のルールの `-RemoteAddress` と `.env` の `WEB_BASE_URL` がずれる（特に .24 が変わると Web 画面の遮断が効かなくなる）ので、ルーターを交換・初期化したときは割り当てし直す。
+このPC（<メインPCのIP>）とエージェント PC（<サーバーのIP>）の IP はルーターの DHCP で「手動割当」にして固定してある。IP が変わると下のルールの `-RemoteAddress` と `.env` の `WEB_BASE_URL` がずれる（特にエージェント PC の IP が変わると Web 画面の遮断が効かなくなる）ので、ルーターを交換・初期化したときは割り当てし直す。
 
 ## 2. python.exe のプログラム単位の許可ルールを確認・無効化
 
