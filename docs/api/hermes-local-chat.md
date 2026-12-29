@@ -21,7 +21,7 @@ Tuwunel（Matrix サーバー）  ←──  Hermes の gateway（Bot @hermes。
 
 | 部品 | 場所・設定 | メモ |
 |---|---|---|
-| Tuwunel | apt（`https://apt.f.dog`）、`tuwunel.service`、ユーザー `tuwunel`、設定 `/etc/tuwunel/tuwunel.toml`（root:tuwunel 640）、DB `/var/lib/tuwunel` | 待ち受け 127.0.0.1:8008 だけ。サーバー名 `garden.home.arpa`（変更不可）。フェデレーションなし、新規登録は閉じている |
+| Tuwunel | apt（`https://apt.tuwunel.chat`。2026-12-29 に `apt.f.dog` から変更）、`tuwunel.service`、ユーザー `tuwunel`、設定 `/etc/tuwunel/tuwunel.toml`（root:tuwunel 640）、DB `/var/lib/tuwunel` | 待ち受け 127.0.0.1:8008 だけ。サーバー名 `garden.home.arpa`（変更不可）。フェデレーションなし、新規登録は閉じている |
 | Caddy | apt（cloudsmith の公式リポジトリ）、`caddy.service`、`/etc/caddy/Caddyfile`、発行元 `/var/lib/caddy/.local/share/caddy/pki/authorities/local/` | `*:8448`（Matrix）と `*:443`（Web アプリのサイト `https://<サーバーのホスト名>.local`、2026-10-28 追加。`tls internal`、`127.0.0.1:5000` へ転送）で待ち受ける（TCP と HTTP/3 の UDP）。LAN 以外を止めているのは ufw。**管理用 API を止めている**（下記） |
 | ufw | `8448/tcp ALLOW IN <LANの範囲>` | 8008 は開けない。既存の 22・5000 と `<user>` → 5000 の遮断はそのまま（2026-10-28 から `<user>` → 自ホストの 443 番（TCP・UDP）も遮断）。**tuwunel ユーザーからの新しい接続をすべて拒否**（下記） |
 | アカウント | `@<user>:garden.home.arpa`（管理者）、`@hermes:garden.home.arpa`（Bot） | 先に登録したほうが管理者になる |
@@ -77,10 +77,11 @@ grep -h 'matrix connected' ~/.hermes/logs/gateway.log | tail -1
 ### 1. Tuwunel
 
 ```bash
-sudo curl -fsSL -o /usr/share/keyrings/tuwunel-archive-keyring.gpg https://apt.f.dog/tuwunel-archive-keyring.gpg
+sudo curl -fsSL -o /usr/share/keyrings/tuwunel-archive-keyring.gpg https://apt.tuwunel.chat/tuwunel-archive-keyring.gpg
+gpg --show-keys --with-fingerprint /usr/share/keyrings/tuwunel-archive-keyring.gpg   # 676A 7C65 B046 1DC2 4DB7  92A3 56FF 52E2 711A 8833
 sudo tee /etc/apt/sources.list.d/tuwunel.sources >/dev/null <<'EOF'
 Types: deb
-URIs: https://apt.f.dog
+URIs: https://apt.tuwunel.chat
 Suites: stable
 Components: main
 Signed-By: /usr/share/keyrings/tuwunel-archive-keyring.gpg
@@ -88,7 +89,9 @@ EOF
 sudo apt update && sudo apt install tuwunel
 ```
 
-apt.f.dog は一時的に毎秒数 KB まで遅くなることがある（2026-10-18 に発生、しばらくして戻った）。急ぐときは GitHub のリリースの `.deb` を取ってきて、`apt-cache show tuwunel=<版>` の `SHA256` と `sha256sum` が一致することを確かめてから `sudo apt install ./<ファイル>.deb` で入れる。
+鍵の指紋は公式の [`debian/README.md`](https://github.com/matrix-construct/tuwunel/blob/main/debian/README.md) に載っている値と比べ、違えば先へ進まない。以前の配布元 `apt.f.dog` は 1.9.4 で止まっていて、`apt update` でもエラーが出ない（2026-12-29 に移した）。
+
+配布元は遅いことがある（`apt.f.dog` は 2026-10-18 に一時毎秒数 KB、`apt.tuwunel.chat` は 2026-12-29 に平均 140KB/s で約6分）。急ぐときは GitHub のリリースの `.deb` を取ってきて、`apt-cache show tuwunel=<版>` の `SHA256` と `sha256sum` が一致することを確かめてから `sudo apt install ./<ファイル>.deb` で入れる。
 
 設定（元の設定例は `tuwunel.toml.orig` に残す）:
 
@@ -347,14 +350,22 @@ systemctl --user restart hermes-gateway.service
 
 ## 更新
 
-- Tuwunel・Caddy は apt の普段の更新に含まれる。Caddy の更新で reload に失敗した旨が出たら（`admin off` のため reload できない）`sudo systemctl restart caddy`
+- Tuwunel・Caddy は `sudo apt upgrade` では上がるが、**自動更新（unattended-upgrades）の対象外**。月1回ほど `apt list --upgradable` を見て手で上げる。配布元の引っ越しは apt では分からないので、Tuwunel は[公式のリリース](https://github.com/matrix-construct/tuwunel/releases)も見る
+- Tuwunel を上げるとき（2026-12-29 に 1.9.4 → 2.1.1 で確かめた。設定は書き直さずに使えた）:
+  1. リリースの「Before upgrading」を読む
+  2. gateway、Tuwunel の順に止め、`/var/lib/tuwunel` と `/etc/tuwunel` を root だけが読める場所に `cp -a` で写す（DB の移行で前の版に戻せなくなることがあるため）
+  3. `sudo apt install --only-upgrade tuwunel`。設定ファイルをどうするか聞かれたら `N`（今のものを残す）
+  4. 設定の持ち主が `tuwunel` に変わるので戻す: `sudo chown root:tuwunel /etc/tuwunel/tuwunel.toml`
+  5. 構築手順 1 の最後の `curl` 2つ（JSON と 403）で確かめ、gateway を起動する。`gateway.log` の `matrix connected`・`E2EE enabled` を見て、暗号なし・暗号化ありの部屋と写真で1度ずつ依頼する
+  - 戻すときは、止めて DB を写しに置き換え、`sudo apt install --allow-downgrades tuwunel=<前の版>`（戻す手順は未確認）。写しより後のメッセージは消え、暗号化ありの部屋は「E2EE の鍵が壊れたとき」の直しが要ることがある
+- Caddy の更新で reload に失敗した旨が出たら（`admin off` のため reload できない）`sudo systemctl restart caddy`
 - Hermes を `hermes update` したら、`hermes pm status` が ok か、`gateway.log` に `matrix connected` が出るかを見る。あわせて `hermes plugins doctor hermes-session-reset-policy` が OK か、6時間以上あけた依頼で `(session_reset)` の行が出るかを見る（プラグインは Hermes の内部の関数を使っているので、本体の更新で動かなくなりうる。動かなくてもエラーにはならず、リセットされなくなるだけ）
 - プラグインの更新は `hermes plugins check-updates` で分かる。更新する前に、新しい版の中身を読む
 - `hermes update` の後は、`gateway.log` に `cross-signing verified via recovery key` と `E2EE enabled` が出るかを見て、暗号化ありの部屋で1度依頼する（返事が無ければ `errors.log` の `Failed to decrypt`）
 
 ## バックアップと戻し方
 
-- Tuwunel の DB はバックアップしない（残すべき記録はアプリの DB に入る）。消えたら 3・4 と E2EE の手順をやり直す（相互署名の鍵も消えるので、`MATRIX_RECOVERY_KEY` を外して `MATRIX_RECOVERY_KEY_OUTPUT_FILE` から）
+- Tuwunel の DB は定期的にはバックアップしない（更新の前だけ写しを取る。残すべき記録はアプリの DB に入る）。消えたら 3・4 と E2EE の手順をやり直す（相互署名の鍵も消えるので、`MATRIX_RECOVERY_KEY` を外して `MATRIX_RECOVERY_KEY_OUTPUT_FILE` から）
 - E2EE をやめる: `.env` を `MATRIX_E2EE_MODE=off` にして gateway を再起動し、「Hermes」（暗号なし）の部屋を使う。暗号化ありの部屋は暗号なしに戻せない
 - Caddy の発行元の鍵は `/root/caddy-pki-backup-YYYYMMDD.tgz`（root だけ）。無くなるとスマホに証明書を入れ直すことになる
 - Telegram に戻す: Bot は削除済みなので作り直す（[`hermes-telegram.md`](../../../garden-app-private/docs/api/hermes-telegram.md) の冒頭）。`~/.hermes/.env.bak-before-matrix` などのバックアップの中の Telegram のトークンは使えない
